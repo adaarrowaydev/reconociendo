@@ -6,6 +6,7 @@ const CONFIG = {
     output_file: './data/reconocido-data.json',
     delayBetweenRequests: 3000,
     markup: 0.15,
+    minTrips: 100,  // usual count is 320-400; fewer means the page format changed
     currency: process.env.RECONOCIDO_CURRENCY || 'EUR',
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36'
 };
@@ -127,10 +128,10 @@ function transformBoatData(boat) {
             date: itinerary.departureDateFormatted,
             duration: itinerary.daysNights,
             currency: CONFIG.currency,
-            price: price > 0 ? `${sym}${price.toLocaleString()}` : '',
+            price: price > 0 ? `${sym}${price.toLocaleString('en-US')}` : '',
             originalPrice: price,
-            crossedRate: crossedRate > 0 ? `${sym}${crossedRate.toLocaleString()}` : '',
-            yourPrice: yourPrice ? `${sym}${parseFloat(yourPrice).toLocaleString()}` : '',
+            crossedRate: crossedRate > 0 ? `${sym}${crossedRate.toLocaleString('en-US')}` : '',
+            yourPrice: yourPrice ? `${sym}${parseFloat(yourPrice).toLocaleString('en-US')}` : '',
             availability: itinerary.availabilityText || 'available',
             isAvailable: itinerary.tourAvailability > 5,
             spotsLeft: itinerary.tourAvailability || 10,
@@ -164,6 +165,7 @@ async function reconoceLa() {
 
     const allTrips = [];
     let successCount = 0;
+    let currencyMismatch = null;
 
     for (let i = 0; i < monthUrls.length; i++) {
         const { url, month, year } = monthUrls[i];
@@ -173,6 +175,13 @@ async function reconoceLa() {
             if (response.status !== 200) {
                 console.error(`Non-200 ${response.status} for ${month} ${year}`);
                 continue;
+            }
+
+            // The page says which currency its prices are in ("currencySymbol":"€")
+            const shownSymbol = (String(response.data).match(/"currencySymbol"\s*:\s*"([^"]*)"/) || [])[1];
+            if (shownSymbol && shownSymbol.trim() !== currencySymbol().trim()) {
+                currencyMismatch = shownSymbol;
+                break;
             }
 
             const boats = extractSearchData(response.data);
@@ -206,8 +215,21 @@ async function reconoceLa() {
         }
     });
     
-    console.log(`Reconocido complete: ${uniqueTrips.length} trips from ${successCount} months`);
-    
+    console.log(`Reconocido complete: ${uniqueTrips.length} trips from ${successCount} of ${monthUrls.length} months`);
+
+    // Guards: never replace good data with empty, partial or wrong-currency data.
+    // The old file stays; the non-zero exit marks the GitHub run as failed (GitHub emails the owner).
+    if (currencyMismatch) {
+        console.error(`FATAL: l-a.com answered in "${currencyMismatch}" instead of ${CONFIG.currency} — keeping existing data file intact.`);
+        process.exitCode = 1;
+        return null;
+    }
+    if (uniqueTrips.length < CONFIG.minTrips || successCount < Math.ceil(monthUrls.length / 2)) {
+        console.error(`FATAL: only ${uniqueTrips.length} trips from ${successCount}/${monthUrls.length} months (expected at least ${CONFIG.minTrips} trips and half the months) — page format probably changed; keeping existing data file intact.`);
+        process.exitCode = 1;
+        return null;
+    }
+
     if (!fs.existsSync('./data')) {
         fs.mkdirSync('./data');
     }
@@ -229,9 +251,9 @@ async function reconoceLa() {
 
 if (require.main === module) {
     reconoceLa()
-        .then(() => {
-            console.log('Reconoce completed successfully');
-            process.exit(0);
+        .then(output => {
+            console.log(output ? 'Reconoce completed successfully' : 'Reconoce stopped by a guard');
+            process.exit(process.exitCode || 0);
         })
         .catch(error => {
             console.error('Reconoce failed:', error);

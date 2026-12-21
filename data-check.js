@@ -1,18 +1,41 @@
-// Deterministic accuracy checks for the scraped liveaboard data shown on
-// https://www.buceogalapagos.com/liveaboards.
+// Deterministic accuracy checks for the scraped data shown on
+// buceogalapagos.com (liveaboards, otros-destinos) and viajespiqueroazul.com (viajes-de-buceo).
 // Run by .github/workflows/data-check.yml. Writes data-check-report.md and
 // exits non-zero when any hard check fails (the workflow then opens/updates
 // a "[data-check]" issue).
 const axios = require('axios');
 const fs = require('fs');
 
-const RAW_BASE = 'https://raw.githubusercontent.com/adaarrowaydev/reconociendo/refs/heads/main';
-const LIVE_PAGE = 'https://www.buceogalapagos.com/liveaboards';
-// Wix regenerates this URL if the embed block is ever re-pasted in the editor;
-// update it here when that happens (a 404 below is the signal).
-const WIX_EMBED = 'https://www-buceogalapagos-com.filesusr.com/html/1a4f34_edbc1035ff6f2854118a4d2bf940e4e9.html';
+// DATA_BASE_URL lets a local test point the check at other data files (default: the live repo)
+const RAW_BASE = process.env.DATA_BASE_URL || 'https://raw.githubusercontent.com/adaarrowaydev/reconociendo/refs/heads/main';
+// The Wix "Embed HTML" widgets that read the data. Wix gives a widget a NEW address
+// each time its code is pasted again in the editor, and the OLD address keeps
+// answering, so a 200 here does not prove the page still shows this widget.
+// After a re-paste: open the page in a browser, copy the iframe's src here, and
+// save the new code in widgets/ (the drift warning below compares the two).
+const WIDGETS = [
+    {
+        page: 'https://www.buceogalapagos.com/liveaboards',
+        embed: 'https://www-buceogalapagos-com.filesusr.com/html/592c09_6ee482036912371b83e174cb9ca20f18.html',
+        data: 'reconocido-data.json',
+        repoCopy: 'widgets/buceogalapagos-liveaboards.html',
+    },
+    {
+        page: 'https://www.buceogalapagos.com/otros-destinos',
+        embed: 'https://www-buceogalapagos-com.filesusr.com/html/592c09_a7772d6b3982471bb1196329c46b3028.html',
+        data: 'emperor-data.json',
+        repoCopy: 'widgets/buceogalapagos-otros-destinos.html',
+    },
+    {
+        page: 'https://www.viajespiqueroazul.com/viajes-de-buceo',
+        embed: 'https://www-viajespiqueroazul-com.filesusr.com/html/592c09_166f4f475b47a58dc29faf8288715536.html',
+        data: 'emperor-data.json',
+        repoCopy: 'widgets/viajespiqueroazul-viajes-de-buceo.html',
+    },
+];
 const MARKUP = 1.15;            // must match CONFIG.markup in la-reconocedor.js
 const MAX_AGE_HOURS = 24;       // scraper runs 3x/day
+const EMPEROR_MAX_AGE_HOURS = 48;
 const MIN_TRIPS = 100;          // baseline is ~350-400
 const SPOTCHECK_MONTHS = 3;
 const DELAY_MS = 3000;
@@ -84,31 +107,32 @@ async function checkData() {
     return d;
 }
 
-async function checkLivePage() {
-    const page = await get(LIVE_PAGE);
-    if (page.status !== 200) {
-        failures.push(`Live page ${LIVE_PAGE} returned HTTP ${page.status}`);
-    } else {
-        notes.push('Live page is up (HTTP 200)');
-    }
-    const embed = await get(WIX_EMBED);
-    if (embed.status !== 200) {
-        failures.push(`Wix embed returned HTTP ${embed.status} — the widget was removed or re-pasted in the Wix editor (update WIX_EMBED in data-check.js with the new filesusr URL)`);
-        return;
-    }
-    const html = String(embed.data);
-    if (!html.includes('raw.githubusercontent.com/adaarrowaydev/reconociendo')) {
-        failures.push('Wix embed no longer points at the reconociendo data JSON');
-        return;
-    }
-    notes.push('Wix embed is live and points at the repo data');
-    try {
-        const repoEmbed = fs.readFileSync(`${__dirname}/embedded.html`, 'utf8');
-        const src = h => (h.match(/dataSource\s*=\s*'[^']*'/) || [''])[0];
-        if (src(html) !== src(repoEmbed)) {
-            warnings.push('Wix embed dataSource differs from repo embedded.html (deployed copy may be outdated)');
+async function checkWidgets() {
+    for (const w of WIDGETS) {
+        const page = await get(w.page);
+        if (page.status !== 200) {
+            failures.push(`Live page ${w.page} returned HTTP ${page.status}`);
+        } else {
+            notes.push(`Live page ${w.page} is up (HTTP 200)`);
         }
-    } catch { /* repo checkout not available — skip drift check */ }
+        const embed = await get(w.embed);
+        if (embed.status !== 200) {
+            failures.push(`Widget of ${w.page} returned HTTP ${embed.status} — it was removed or re-pasted in the Wix editor (update WIDGETS in data-check.js with the new iframe address)`);
+            continue;
+        }
+        const html = String(embed.data);
+        if (!html.includes(`raw.githubusercontent.com/adaarrowaydev/reconociendo/refs/heads/main/data/${w.data}`)) {
+            failures.push(`Widget of ${w.page} no longer reads data/${w.data} from the reconociendo repo`);
+            continue;
+        }
+        notes.push(`Widget of ${w.page} answers and reads data/${w.data}`);
+        try {
+            const repoCopy = fs.readFileSync(`${__dirname}/${w.repoCopy}`, 'utf8');
+            if (repoCopy.trim() !== html.trim()) {
+                warnings.push(`Widget of ${w.page} differs from ${w.repoCopy} (it was edited in Wix: save the live code into the repo)`);
+            }
+        } catch { /* repo copy missing — skip drift check */ }
+    }
 }
 
 async function spotCheckSource(d) {
@@ -146,23 +170,84 @@ async function spotCheckSource(d) {
     }
 }
 
+// emperor-data.json feeds two widgets (otros-destinos and viajespiqueroazul.com), so
+// stale or wrong data is a failure. Its scraper step may still fail on its own in
+// the collector workflow: the old file then stays, and this check reports it.
 async function checkEmperor() {
     const res = await get(`${RAW_BASE}/data/emperor-data.json?t=${Date.now()}`);
     if (res.status !== 200) {
-        warnings.push(`emperor-data.json not reachable (HTTP ${res.status}) — its scraper is allowed to fail, but worth a look`);
+        failures.push(`emperor-data.json not reachable (HTTP ${res.status})`);
         return;
     }
-    const ageH = (Date.now() - new Date(res.data.lastUpdated).getTime()) / 3600e3;
-    if (!(ageH >= 0 && ageH < 48)) {
-        warnings.push(`emperor-data.json is stale (lastUpdated ${res.data.lastUpdated}) — its scraper is allowed to fail, but worth a look`);
+    const d = res.data;
+    const ageH = (Date.now() - new Date(d.lastUpdated).getTime()) / 3600e3;
+    if (!(ageH >= 0 && ageH < EMPEROR_MAX_AGE_HOURS)) {
+        failures.push(`emperor-data.json is stale: lastUpdated ${d.lastUpdated} (${ageH.toFixed(1)}h old, limit ${EMPEROR_MAX_AGE_HOURS}h) — Emperor scraper likely failing (see the Reconocimiento run log)`);
     } else {
         notes.push('emperor-data.json is fresh');
+    }
+    if (!Array.isArray(d.trips) || d.trips.length < MIN_TRIPS) {
+        failures.push(`Emperor trip count suspicious: ${d.trips ? d.trips.length : 'none'} trips (expected > ${MIN_TRIPS})`);
+        return;
+    }
+    if (d.currency !== 'EUR' || d.trips.some(t => t.price && !String(t.price).startsWith('€'))) {
+        failures.push(`emperor-data.json is not all in EUR (currency field "${d.currency}")`);
+    }
+    await spotCheckEmperor(d);
+}
+
+// Compares the saved Emperor prices with emperordivers.com right now (in EUR, with
+// offers), for next month of two destinations. The site's own currency
+// switch is used, the same way the scraper does it.
+async function spotCheckEmperor(d) {
+    let emperor;
+    try {
+        emperor = require('./emperor-reconocedor.js');
+    } catch (err) {
+        warnings.push(`Emperor spot-check skipped: ${err.message}`);
+        return;
+    }
+    const saved = new Map(d.trips.map(t => [t.packId, t]));
+    // Next month: always has a full set of departures (late in a month the current one may not)
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    let session;
+    try {
+        session = await emperor.openSession();
+    } catch (err) {
+        failures.push(`Emperor spot-check: could not open a EUR session on emperordivers.com (${err.message})`);
+        return;
+    }
+    for (const key of ['egypt', 'maldives']) {
+        const dest = emperor.DESTINATIONS[key];
+        let live;
+        try {
+            live = await emperor.fetchMonth(session, dest, next.getMonth() + 1, next.getFullYear());
+        } catch (err) {
+            (err.fatal ? failures : warnings).push(`Emperor spot-check ${dest.label}: ${err.message}`);
+            continue;
+        }
+        const pairs = live.filter(t => saved.has(t.packId)).map(t => [t, saved.get(t.packId)]);
+        if (pairs.length === 0) {
+            notes.push(`Emperor spot-check ${dest.label}: INCONCLUSIVE (no departure of this month in both the site and the saved data)`);
+            continue;
+        }
+        const off = pairs.filter(([l, s]) => Math.abs(l.originalPrice - s.originalPrice) > 0.01 * l.originalPrice);
+        const examples = off.slice(0, 3).map(([l, s]) => `${l.name} ${l.date}: site ${l.price}, saved ${s.price}`).join('; ');
+        if (off.length > pairs.length / 2) {
+            failures.push(`Emperor spot-check ${dest.label}: ${off.length}/${pairs.length} prices differ from emperordivers.com (${examples})`);
+        } else if (off.length) {
+            warnings.push(`Emperor spot-check ${dest.label}: ${off.length}/${pairs.length} prices differ (an offer may have started or ended since the last scrape: ${examples})`);
+        } else {
+            notes.push(`Emperor spot-check ${dest.label}: ${pairs.length}/${pairs.length} prices match emperordivers.com`);
+        }
+        await sleep(DELAY_MS);
     }
 }
 
 (async () => {
     const d = await checkData();
-    await checkLivePage();
+    await checkWidgets();
     await spotCheckSource(d);
     await checkEmperor();
 

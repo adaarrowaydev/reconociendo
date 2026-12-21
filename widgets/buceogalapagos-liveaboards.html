@@ -26,15 +26,12 @@
 .wix-image-wrapper { position: relative; width: 100%; height: 200px; overflow: hidden; background: #f0f0f0; }
 .wix-image { width: 100%; height: 100%; object-fit: cover; }
 
-.dest-badge { position: absolute; top: 10px; left: 10px; background: rgba(11,29,58,0.85); color: #C5A059; padding: 4px 10px; font-size: 0.7em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; z-index: 5; }
-
 .discount-badge { position: absolute; top: 0; right: 0; color: #333; padding: 10px 14px; font-size: 0.95em; font-weight: 700; z-index: 5; border-radius: 0 0 0 6px; }
 .discount-badge.pulse { animation: badgePulse 1.8s ease-in-out infinite; }
 @keyframes badgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
 .wix-content { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; }
-.wix-name { font-family: 'Montserrat', serif; font-size: 1.5em; font-weight: 600; color: #0B1D3A; margin-bottom: 5px; }
-.wix-route { font-size: 0.8em; color: #C5A059; font-weight: 600; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.wix-name { font-family: 'Montserrat', serif; font-size: 1.5em; font-weight: 600; color: #0B1D3A; margin-bottom: 10px; }
 .wix-details { font-size: 0.85em; color: #666; margin-bottom: 8px; }
 
 .price-row { margin-top: auto; padding-top: 15px; border-top: 1px solid #EAEAEA; display: flex; justify-content: space-between; align-items: flex-end; }
@@ -56,12 +53,6 @@
     </div>
     
     <div class="wix-filters-wrapper">
-        <div class="filter-group">
-            <label>Destino</label>
-            <select id="dest-filter" class="wix-input" style="min-width:170px;">
-                <option value="all" selected>Todos los destinos</option>
-            </select>
-        </div>
         <div class="filter-group">
             <label>Desde</label>
             <input type="date" id="date-start" class="wix-input">
@@ -107,40 +98,33 @@
             <input type="text" id="form-nombre" placeholder="Nombre completo" required style="width:100%; padding:12px; margin-bottom:15px; border:1px solid #EEE; box-sizing:border-box;">
             <input type="email" id="form-email" placeholder="Correo electrónico" required style="width:100%; padding:12px; margin-bottom:15px; border:1px solid #EEE; box-sizing:border-box;">
             <textarea id="form-mensaje" placeholder="Nivel de buceo o dudas..." style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #EEE; height:100px; box-sizing:border-box; font-family:inherit;"></textarea>
-            <button type="submit" style="width:100%; background:#0B1D3A; color:#C5A059; padding:15px; border:none; cursor:pointer; text-transform:uppercase;">Enviar Solicitud</button>
+            <button type="submit" style="width:100%; background:#0B1D3A; color:#C5A059; padding:15px; border:none; cursor:pointer; text-transform:uppercase;">Enviar por WhatsApp</button>
             <button type="button" onclick="closeBookingModal()" style="width:100%; background:none; border:none; margin-top:15px; text-decoration:underline; cursor:pointer;">Volver</button>
         </form>
     </div>
 </div>
 
 <script>
+// Custom photos per ship. Key = ship name (must match scraped `name` exactly).
+// If a ship is not in this map, the scraped photo URL is used as fallback.
 const CUSTOM_PHOTOS = {
-    "Emperor Elite":    "https://www.emperordivers.com/wp-content/uploads/2020/06/Emperor-Elite-Stern-night-2-scaled.jpg",
-    "Emperor Superior": "https://www.emperordivers.com/wp-content/uploads/2020/06/Superior-ext-bow-3-1-scaled.jpg",
-    "Emperor Asmaa":    "https://www.emperordivers.com/wp-content/uploads/2022/07/DJI_0058-1536x864.jpg",
-    "Emperor Explorer": "https://www.emperordivers.com/wp-content/uploads/2020/06/Explorer-Ext-Bow-1-scaled.jpg",
-    "Emperor Serenity":  "https://www.emperordivers.com/wp-content/uploads/2020/06/Serenity-Bow-1-scaled.jpg",
-    "Emperor Leo":      "https://www.emperordivers.com/wp-content/uploads/2020/06/Leo-Ext-1-scaled.jpg",
-    "Emperor Voyager":  "https://www.emperordivers.com/wp-content/uploads/2020/06/Voyager-Web-0009-1-scaled.jpg",
-    "Emperor Virgo":    "https://www.emperordivers.com/wp-content/uploads/2024/02/Emperor-Virgo-1536x1025.jpg",
-    "Emperor Harmoni":  "https://www.emperordivers.com/wp-content/uploads/2020/07/Emperor-Harmoni-boat-1-1-scaled.jpg",
-    "Emperor Raja Laut":"https://www.emperordivers.com/wp-content/uploads/2020/07/Emperor-Raja-Laut-exterior-scaled.jpg",
-    "Emperor Bilikiki": "https://www.emperordivers.com/wp-content/uploads/2020/06/bilikiki-aeriel-scaled.jpg",
+    "Aqua": "https://static.wixstatic.com/media/1a4f34_b574d49bafe14976846b63250f610978~mv2.jpg",
+    "Galaxy Diver II": "https://static.wixstatic.com/media/f6eb25_2d014a4a7d674c839cb7fad63fd0443b~mv2.jpg",
+    "Tiburon Explorer": "https://static.wixstatic.com/media/f6eb25_f8f6e4c9f30642fa977443160fcbe35c~mv2.jpg",
+    "Galapagos Sky": "https://static.wixstatic.com/media/f6eb25_f7bbbfc7a1964f35a32d0d744c17798a~mv2.jpg",
+    "Calipso Dive": "https://static.wixstatic.com/media/f6eb25_d87f99901866435aafecc27aaadb39b9~mv2.jpg",
+    "Humboldt Explorer": "https://www.explorerventures.com/wp-content/smush-webp/2023/05/Humboldt-Explorer-_-HEX_At-sea9.jpg.webp",
+    "Galapagos Master": "https://static.wixstatic.com/media/f6eb25_6d8effdaaed744258a4d8c4104b6cd4d~mv2.jpg",
+    "Galapagos Aggressor III": "https://static.wixstatic.com/media/f6eb25_2acc451f08f142cd8c0dabc58c204eca~mv2.jpg",
+    "Nortada": "https://static.wixstatic.com/media/f6eb25_ef6f6bf281f648278a06ada642fa5507~mv2.webp",
+    "Danubio Azul": "https://static.wixstatic.com/media/f6eb25_edba58694454416bb39d1f256a182bb1~mv2.jpg",
 };
 
-const DEST_LABELS = {
-    "Egypt / Red Sea": "Egipto / Mar Rojo",
-    "Maldives": "Maldivas",
-    "Indonesia": "Indonesia",
-    "Solomon Islands": "Islas Salomón",
-};
-
-class EmperorDisplay {
+class GalaxyProDisplay {
     constructor() {
         this.trips = [];
         this.selectedBoats = new Set();
-        this.selectedDest = 'all';
-        this.dataSource = 'https://raw.githubusercontent.com/adaarrowaydev/reconociendo/refs/heads/main/data/emperor-data.json?t=' + Date.now();
+        this.dataSource = 'https://raw.githubusercontent.com/adaarrowaydev/reconociendo/refs/heads/main/data/reconocido-data.json?t=' + Date.now();
 
         this._localISO = (d) => {
             const y = d.getFullYear();
@@ -165,22 +149,18 @@ class EmperorDisplay {
             const data = await resData.json();
             this.trips = data.trips || [];
 
-            const destinations = [...new Set(this.trips.map(t => t.destination))].sort();
-            const destSelect = document.getElementById('dest-filter');
-            destinations.forEach(d => {
-                const opt = document.createElement('option');
-                opt.value = d;
-                opt.textContent = DEST_LABELS[d] || d;
-                destSelect.appendChild(opt);
-            });
+            const fullFleet = [
+                "Galaxy Diver II", "Galaxy Diver III", "Tiburon Explorer", "Galapagos Sky", "Calipso Dive",
+                "Humboldt Explorer", "Galapagos Master", "Galapagos Aggressor III",
+                "Nortada", "Aqua", "Danubio Azul"
+            ];
 
-            const fleet = [...new Set(this.trips.map(t => t.name))].sort();
-            fleet.forEach(b => this.selectedBoats.add(b));
+            fullFleet.forEach(b => this.selectedBoats.add(b));
 
             document.getElementById('date-start').value = this.startDate;
             document.getElementById('date-end').value = this.endDate;
 
-            this.renderBoatList(fleet);
+            this.renderBoatList(fullFleet);
             this.setupListeners();
             this.render();
             document.getElementById('wix-loading').style.display = 'none';
@@ -195,18 +175,6 @@ class EmperorDisplay {
         list.innerHTML = fleet.sort().map(b => `
             <label><input type="checkbox" class="boat-cb" value="${b}" checked onchange="app.toggleBoat(this)"> ${b}</label>
         `).join('');
-    }
-
-    refreshBoatListForDest() {
-        const visibleBoats = this.selectedDest === 'all'
-            ? [...new Set(this.trips.map(t => t.name))].sort()
-            : [...new Set(this.trips.filter(t => t.destination === this.selectedDest).map(t => t.name))].sort();
-
-        this.selectedBoats.clear();
-        visibleBoats.forEach(b => this.selectedBoats.add(b));
-        document.getElementById('select-all-cb').checked = true;
-        this.renderBoatList(visibleBoats);
-        this.updateLabel();
     }
 
     toggleAllBoats(masterCb) {
@@ -239,11 +207,6 @@ class EmperorDisplay {
         document.getElementById('date-start').onchange = (e) => { this.startDate = e.target.value; this.render(); };
         document.getElementById('date-end').onchange = (e) => { this.endDate = e.target.value; this.render(); };
         document.getElementById('sort-order').onchange = () => this.render();
-        document.getElementById('dest-filter').onchange = (e) => {
-            this.selectedDest = e.target.value;
-            this.refreshBoatListForDest();
-            this.render();
-        };
         window.onclick = (e) => {
             if (!e.target.closest('.multiselect-container')) {
                 document.getElementById('boat-list').style.display = 'none';
@@ -251,12 +214,13 @@ class EmperorDisplay {
         };
     }
 
-    parsePrice(priceStr) {
+    // Parse a price string like "€1,234" into a number
+    parseEUR(priceStr) {
         if (!priceStr) return 0;
         return parseFloat(String(priceStr).replace(/[^0-9.]/g, '')) || 0;
     }
 
-    fmtPrice(val) {
+    fmtEUR(val) {
         if (val === 0) return "Consultar";
         return `${Math.round(val).toLocaleString()} €`;
     }
@@ -271,17 +235,9 @@ class EmperorDisplay {
         return `rgb(${r},${g},${b})`;
     }
 
-    photoFor(t) {
-        if (CUSTOM_PHOTOS[t.name]) return CUSTOM_PHOTOS[t.name];
-        const base = t.name.replace(/\s+I\s+.*$/, '').replace(/\s+\|.*$/, '').trim();
-        if (CUSTOM_PHOTOS[base]) return CUSTOM_PHOTOS[base];
-        return t.photo?.url || '';
-    }
-
     render() {
         const sort = document.getElementById('sort-order').value;
         let filtered = this.trips.filter(t => {
-            if (this.selectedDest !== 'all' && t.destination !== this.selectedDest) return false;
             if (!this.selectedBoats.has(t.name)) return false;
             const tripDate = new Date(t.date);
             if (this.startDate && tripDate < new Date(this.startDate)) return false;
@@ -289,47 +245,48 @@ class EmperorDisplay {
             return true;
         });
 
-        if (sort === 'price-asc') filtered.sort((a, b) => this.parsePrice(a.price) - this.parsePrice(b.price));
-        else if (sort === 'price-desc') filtered.sort((a, b) => this.parsePrice(b.price) - this.parsePrice(a.price));
+        if (sort === 'price-asc') filtered.sort((a, b) => this.parseEUR(a.price) - this.parseEUR(b.price));
+        else if (sort === 'price-desc') filtered.sort((a, b) => this.parseEUR(b.price) - this.parseEUR(a.price));
         else if (sort === 'offers') filtered.sort((a, b) => (b.discountPercentage || 0) - (a.discountPercentage || 0));
         else if (sort === 'date') filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
 
         const grid = document.getElementById('wix-grid-container');
         grid.innerHTML = filtered.length === 0
-            ? `<div style="text-align:center; padding:80px; color:#999;">No hay resultados para estos filtros.</div>`
+            ? `<div style="text-align:center; padding:80px; color:#999;">No hay resultados para estas fechas o flota.</div>`
             : `<div class="wix-grid">${filtered.map(t => this.card(t)).join('')}</div>`;
+    }
+
+    thumbUrl(url) {
+        if (!url) return '';
+        return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=640&h=400&fit=cover&output=webp`;
     }
 
     card(t) {
         const s = t.spotsLeft || 0;
-        const finalPrice = this.parsePrice(t.price);
-        const finalPriceStr = this.fmtPrice(finalPrice);
+        const finalPriceEUR = this.parseEUR(t.price);
+        const finalPriceStr = this.fmtEUR(finalPriceEUR);
         const hasDiscount = t.hasDiscount && t.discountPercentage > 0;
-        const crossedPrice = hasDiscount ? this.parsePrice(t.crossedRate) : 0;
-        const photo = this.photoFor(t);
-        const destLabel = DEST_LABELS[t.destination] || t.destination;
-        const escapedName = (t.name || '').replace(/'/g, "\\'");
+        const crossedPriceEUR = hasDiscount ? this.parseEUR(t.crossedRate) : 0;
+        const photo = this.thumbUrl(CUSTOM_PHOTOS[t.name] || t.photo?.url);
 
         return `
             <div class="wix-card">
                 <div class="wix-image-wrapper">
-                    <img src="${photo}" class="wix-image" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=400'">
-                    <div class="dest-badge">${destLabel}</div>
+                    <img src="${photo}" class="wix-image" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=400'">
                     ${hasDiscount ? `<div class="discount-badge pulse" style="background:${this.discountColor(t.discountPercentage)}">-${t.discountPercentage}%</div>` : ''}
                 </div>
                 <div class="wix-content">
                     <div class="wix-name">${t.name}</div>
-                    ${t.route ? `<div class="wix-route">${t.route}</div>` : ''}
                     <div class="wix-details">Fecha: <strong>${t.date}</strong></div>
                     <div class="wix-details">Duración: ${t.duration}</div>
                     <div class="price-row">
                         <div class="price-col">
-                            ${hasDiscount ? `<span class="original-price">${this.fmtPrice(crossedPrice)}</span>` : ''}
+                            ${hasDiscount ? `<span class="original-price">${this.fmtEUR(crossedPriceEUR)}</span>` : ''}
                             <span class="wix-your-price">${finalPriceStr}</span>
                         </div>
                         <div class="spots-left ${s <= 3 ? 'last-call' : ''}">${s} plazas</div>
                     </div>
-                    <button class="wix-book-btn" onclick="book('${escapedName}','${t.date}','${finalPriceStr}')">Planificar mi viaje</button>
+                    <button class="wix-book-btn" onclick="book('${t.name}','${t.date}','${finalPriceStr}')">Planificar mi viaje</button>
                 </div>
             </div>`;
     }
@@ -340,7 +297,7 @@ function toggleMultiselect() {
     list.style.display = list.style.display === 'block' ? 'none' : 'block';
 }
 
-const app = new EmperorDisplay();
+const app = new GalaxyProDisplay();
 
 function book(n, d, p) {
     document.getElementById('modal-trip-info').innerHTML = `<strong>${n}</strong><br>Salida: ${d}<br>Precio: ${p}`;
@@ -350,10 +307,20 @@ function book(n, d, p) {
     document.getElementById('wix-modal-overlay').style.display = 'flex';
 }
 function closeBookingModal() { document.getElementById('wix-modal-overlay').style.display = 'none'; }
-function handleBookingSubmit(e) { 
-    e.preventDefault(); 
-    alert("¡Solicitud enviada correctamente!"); 
+function handleBookingSubmit(e) {
+    e.preventDefault();
+    var g = function(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    var txt = 'Hola, me interesa este crucero de buceo:\n'
+      + 'Barco: ' + g('form-crucero') + '\n'
+      + 'Salida: ' + g('form-fecha') + '\n'
+      + 'Precio publicado: ' + g('form-precio') + '\n\n'
+      + 'Nombre: ' + g('form-nombre') + '\n'
+      + 'Email: ' + g('form-email')
+      + (g('form-mensaje') ? '\nNivel de buceo / dudas: ' + g('form-mensaje') : '');
+    var url = 'https://wa.me/34623066525?text=' + encodeURIComponent(txt);
+    var w = window.open(url, '_blank');
+    if (!w) { try { window.top.location.href = url; } catch (err) { window.location.href = url; } }
     closeBookingModal();
-    return false; 
+    return false;
 }
 </script>
