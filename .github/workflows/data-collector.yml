@@ -21,12 +21,17 @@ jobs:
           node-version: '20'
       - name: Install dependencies
         run: npm install
+      # If a scraper's guard trips (empty, partial or wrong-currency data), it keeps the
+      # old data file and exits 1. The steps below still run, so the other scraper's
+      # data is saved; a failed l-a step marks the run failed (GitHub emails the owner).
       - name: Run l-a reconocedor
         run: node la-reconocedor.js
       - name: Run Emperor reconocedor
+        if: ${{ !cancelled() }}
         run: node emperor-reconocedor.js
         continue-on-error: true
       - name: Commit and push data
+        if: ${{ !cancelled() }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
