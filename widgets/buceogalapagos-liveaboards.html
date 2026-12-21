@@ -107,6 +107,10 @@
 <script>
 // Custom photos per ship. Key = ship name (must match scraped `name` exactly).
 // If a ship is not in this map, the scraped photo URL is used as fallback.
+// Spanish month for dates like "24 Dec 2026" -> "24 dic 2026" (the data keeps English for sorting)
+const MESES_ES = {Jan:'ene',Feb:'feb',Mar:'mar',Apr:'abr',May:'may',Jun:'jun',Jul:'jul',Aug:'ago',Sep:'sept',Oct:'oct',Nov:'nov',Dec:'dic'};
+function fechaES(d) { return String(d || '').replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, m => MESES_ES[m]); }
+
 const CUSTOM_PHOTOS = {
     "Aqua": "https://static.wixstatic.com/media/1a4f34_b574d49bafe14976846b63250f610978~mv2.jpg",
     "Galaxy Diver II": "https://static.wixstatic.com/media/f6eb25_2d014a4a7d674c839cb7fad63fd0443b~mv2.jpg",
@@ -277,16 +281,16 @@ class GalaxyProDisplay {
                 </div>
                 <div class="wix-content">
                     <div class="wix-name">${t.name}</div>
-                    <div class="wix-details">Fecha: <strong>${t.date}</strong></div>
+                    <div class="wix-details">Fecha: <strong>${fechaES(t.date)}</strong></div>
                     <div class="wix-details">Duración: ${t.duration}</div>
                     <div class="price-row">
                         <div class="price-col">
                             ${hasDiscount ? `<span class="original-price">${this.fmtEUR(crossedPriceEUR)}</span>` : ''}
                             <span class="wix-your-price">${finalPriceStr}</span>
                         </div>
-                        <div class="spots-left ${s <= 3 ? 'last-call' : ''}">${s} plazas</div>
+                        <div class="spots-left ${s <= 3 ? 'last-call' : ''}">${s} ${s === 1 ? 'plaza' : 'plazas'}</div>
                     </div>
-                    <button class="wix-book-btn" onclick="book('${t.name}','${t.date}','${finalPriceStr}')">Planificar mi viaje</button>
+                    <button class="wix-book-btn" onclick="book('${t.name}','${fechaES(t.date)}','${finalPriceStr}')">Planificar mi viaje</button>
                 </div>
             </div>`;
     }

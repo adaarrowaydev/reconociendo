@@ -114,11 +114,16 @@
 </div>
 
 <script>
+// Spanish month for dates like "24 Dec 2026" -> "24 dic 2026" (the data keeps English for sorting)
+const MESES_ES = {Jan:'ene',Feb:'feb',Mar:'mar',Apr:'abr',May:'may',Jun:'jun',Jul:'jul',Aug:'ago',Sep:'sept',Oct:'oct',Nov:'nov',Dec:'dic'};
+function fechaES(d) { return String(d || '').replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, m => MESES_ES[m]); }
+
 const CUSTOM_PHOTOS = {
     "Emperor Elite":    "https://www.emperordivers.com/wp-content/uploads/2019/09/elite-header.jpg",
     "Emperor Superior": "https://www.emperordivers.com/wp-content/uploads/2019/08/superior-header-1.jpg",
     "Emperor Asmaa":    "https://www.emperordivers.com/wp-content/uploads/2019/09/asmaa-header.jpg",
     "Emperor Explorer": "https://www.emperordivers.com/wp-content/uploads/2019/09/explorer-header-2.jpg",
+    "Emperor Explorer II": "https://www.emperordivers.com/wp-content/uploads/2026/03/explorer-2-header.jpg",
     "Emperor Serenity": "https://www.emperordivers.com/wp-content/uploads/2019/07/serenity-header-2.jpg",
     "Emperor Leo":      "https://www.emperordivers.com/wp-content/uploads/2019/09/leo-header.jpg",
     "Emperor Voyager":  "https://www.emperordivers.com/wp-content/uploads/2019/09/voyager-header-1.jpg",
@@ -274,7 +279,7 @@ class EmperorDisplay {
     photoFor(t) {
         let url = CUSTOM_PHOTOS[t.name];
         if (!url) {
-            const base = t.name.replace(/\s+I\s+.*$/, '').replace(/\s+\|.*$/, '').trim();
+            const base = t.name.replace(/\s+I\s+.*$/, '').replace(/\s+\|.*$/, '').replace(/\/.*$/, '').trim();
             url = CUSTOM_PHOTOS[base];
         }
         if (!url) url = t.photo?.url || '';
@@ -324,16 +329,16 @@ class EmperorDisplay {
                 <div class="wix-content">
                     <div class="wix-name">${t.name}</div>
                     ${t.route ? `<div class="wix-route">${t.route}</div>` : ''}
-                    <div class="wix-details">Fecha: <strong>${t.date}</strong></div>
+                    <div class="wix-details">Fecha: <strong>${fechaES(t.date)}</strong></div>
                     <div class="wix-details">Duración: ${t.duration}</div>
                     <div class="price-row">
                         <div class="price-col">
                             ${hasDiscount ? `<span class="original-price">${this.fmtPrice(crossedPrice)}</span>` : ''}
                             <span class="wix-your-price">${finalPriceStr}</span>
                         </div>
-                        <div class="spots-left ${s <= 3 ? 'last-call' : ''}">${s} plazas</div>
+                        <div class="spots-left ${s <= 3 ? 'last-call' : ''}">${s} ${s === 1 ? 'plaza' : 'plazas'}</div>
                     </div>
-                    <button class="wix-book-btn" onclick="book('${escapedName}','${t.date}','${finalPriceStr}')">Planificar mi viaje</button>
+                    <button class="wix-book-btn" onclick="book('${escapedName}','${fechaES(t.date)}','${finalPriceStr}')">Planificar mi viaje</button>
                 </div>
             </div>`;
     }
