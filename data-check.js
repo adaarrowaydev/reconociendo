@@ -8,31 +8,9 @@ const fs = require('fs');
 
 // DATA_BASE_URL lets a local test point the check at other data files (default: the live repo)
 const RAW_BASE = process.env.DATA_BASE_URL || 'https://raw.githubusercontent.com/adaarrowaydev/reconociendo/refs/heads/main';
-// The Wix "Embed HTML" widgets that read the data. Wix gives a widget a NEW address
-// each time its code is pasted again in the editor, and the OLD address keeps
-// answering, so a 200 here does not prove the page still shows this widget.
-// After a re-paste: open the page in a browser, copy the iframe's src here, and
-// save the new code in widgets/ (the drift warning below compares the two).
-const WIDGETS = [
-    {
-        page: 'https://www.buceogalapagos.com/liveaboards',
-        embed: 'https://www-buceogalapagos-com.filesusr.com/html/592c09_6ee482036912371b83e174cb9ca20f18.html',
-        data: 'reconocido-data.json',
-        repoCopy: 'widgets/buceogalapagos-liveaboards.html',
-    },
-    {
-        page: 'https://www.buceogalapagos.com/otros-destinos',
-        embed: 'https://www-buceogalapagos-com.filesusr.com/html/592c09_a7772d6b3982471bb1196329c46b3028.html',
-        data: 'emperor-data.json',
-        repoCopy: 'widgets/buceogalapagos-otros-destinos.html',
-    },
-    {
-        page: 'https://www.viajespiqueroazul.com/viajes-de-buceo',
-        embed: 'https://www-viajespiqueroazul-com.filesusr.com/html/592c09_166f4f475b47a58dc29faf8288715536.html',
-        data: 'emperor-data.json',
-        repoCopy: 'widgets/viajespiqueroazul-viajes-de-buceo.html',
-    },
-];
+// The Wix "Embed HTML" widgets that read the data (addresses and repo copies: widgets/list.js).
+// A 200 here does not prove the page still shows this widget: page-check.js checks that.
+const WIDGETS = require('./widgets/list');
 const MARKUP = 1.15;            // must match CONFIG.markup in la-reconocedor.js
 const MAX_AGE_HOURS = 24;       // scraper runs 3x/day
 const EMPEROR_MAX_AGE_HOURS = 48;
